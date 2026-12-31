@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shader Preview — Cocos Creator 2.4.x Live Material &amp; Effect IDE</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar" data-icon-collapse="topbar">
+      <div class="topbar-left">
+        <button id="btnToggleCodeDock" class="btn btn-icon active" type="button" title="Toggle Left Code Editor Panel (C)">
+          <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 18 22 12 16 6" />
+            <polyline points="8 6 2 12 8 18" />
+          </svg>
+        </button>
+        <button id="btnToggleBottomDock" class="btn btn-icon active" type="button" title="Toggle Bottom Project Assets &amp; Log Dock (B)">
+          <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <line x1="3" y1="14" x2="21" y2="14" />
+          </svg>
+        </button>
+        <div class="brand">
+          <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2" />
+            <line x1="12" y1="22" x2="12" y2="12" />
+            <polyline points="22 8.5 12 12 2 8.5" />
+          </svg>
+          <span class="brand-name btn-label">Shader Preview</span>
+        </div>
+        <div class="divider-v"></div>
+        <div id="activeShaderTitle" class="active-title muted">No shader loaded</div>
+        <div id="compileBadge" class="version-badge hidden" title="WebGL shader compile status"></div>
+      </div>
+
+      <!-- Center Viewport Mode Switcher -->
+      <div class="topbar-center">
+        <div class="mode-switcher" role="tablist" aria-label="Viewport mode">
+          <button id="btnModePreview" class="mode-btn active" data-mode="preview" type="button" title="Live Shader Viewport (1)">
+            <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="9" />
+              <polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none" />
+            </svg>
+            <span class="btn-label">Preview</span>
+          </button>
+          <button id="btnModeSplit" class="mode-btn" data-mode="split" type="button" title="Split A/B Wipe: Raw Texture vs Shader Output (2)">
+            <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="4" width="18" height="16" rx="2" />
+              <line x1="12" y1="4" x2="12" y2="20" />
+            </svg>
+            <span class="btn-label">Split A/B</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Actions -->
+      <div class="topbar-right">
+        <button id="btnMcpStatus" class="btn btn-mcp hidden" type="button" title="Live Sync &amp; Built-in MCP Server">
+          <span id="mcpStatusDot" class="mcp-dot live"></span>
+          <span id="mcpStatusText" class="btn-label">Live · MCP</span>
+        </button>
+
+        <label class="runtime-picker" title="Cocos Creator shader dialect target">
+          <span class="btn-label">Cocos</span>
+          <select id="engineVersionSelect">
+            <option value="2.4" selected>v2.4.x</option>
+            <option value="3.x" disabled>v3.x (Later)</option>
+          </select>
+        </label>
+
+        <button id="btnOpenFiles" class="btn btn-secondary" type="button" title="Open .effect, .mtl, or image files">
+          <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+          </svg>
+          <span class="btn-label">Open Files</span>
+        </button>
+
+        <button id="btnSaveChanges" class="btn btn-primary btn-export" type="button" title="Save or Export modified .mtl / .effect (Ctrl+S)" disabled>
+          <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+            <polyline points="17 21 17 13 7 13 7 21" />
+            <polyline points="7 3 7 8 15 8" />
+          </svg>
+          <span class="btn-label">Save</span>
+          <span id="dirtyBadge" class="export-badge hidden">0</span>
+        </button>
+
+        <button id="btnScreenshot" class="btn btn-icon" type="button" title="Save PNG screenshot" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+            <circle cx="12" cy="13" r="4" />
+          </svg>
+        </button>
+
+        <button id="btnToggleInspector" class="btn btn-icon active" type="button" title="Toggle Right Inspector Panel (I)">
+          <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <line x1="15" y1="4" x2="15" y2="20" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Hidden File Inputs -->
+    <input id="fileInput" type="file" multiple accept=".effect,.mtl,.png,.webp,.jpg,.jpeg,.inc,.chunk" hidden />
+    <input id="imageFileInput" type="file" accept=".png,.webp,.jpg,.jpeg" hidden />
+    <input id="backdropFileInput" type="file" accept=".png,.webp,.jpg,.jpeg" hidden />
+
+    <!-- Main 3-Column IDE Workspace: Full-Height Left Code | Center (Viewport + Cropped Bottom Assets/Log) | Full-Height Right Properties -->
+    <main class="workspace-main">
+      <!-- LEFT DOCK (Full Height): Pro Cocos 2.4 Code Editor Panel -->
+      <aside id="codeDock" class="code-dock">
+          <div class="code-dock-header">
+            <div id="codeTabsBar" class="code-tabs">
+              <button class="code-tab active" data-codetab="effect" type="button" title="Live Cocos 2.4 .effect source (YAML + GLSL IntelliSense)">.effect</button>
+              <button class="code-tab" data-codetab="mtl" type="button" title="Live Cocos 2.4 .mtl material JSON">.mtl</button>
+              <button class="code-tab" data-codetab="vert" type="button" title="Transpiled WebGL1 Vertex Shader (Review)">GLSL Vert</button>
+              <button class="code-tab" data-codetab="frag" type="button" title="Transpiled WebGL1 Fragment Shader (Review)">GLSL Frag</button>
+              <span id="codeTempTabs" class="code-temp-tabs"></span>
+            </div>
+            <div class="code-header-right">
+              <select id="editorThemeSelect" class="compact-select code-theme-select" title="Editor Syntax Theme">
+                <option value="one-dark">One Dark</option>
+                <option value="vs-dark">VS Dark+</option>
+                <option value="tokyo-night">Tokyo Night</option>
+                <option value="monokai">Monokai</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="code-dock-toolbar">
+            <div class="code-tb-left">
+              <label class="checkbox-inline" title="Recompile live as you edit">
+                <input id="chkLiveCompile" type="checkbox" checked />
+                <span>Live</span>
+              </label>
+              <button id="btnApplyCode" class="btn btn-xs btn-accent-soft" type="button" title="Compile &amp; Apply now (Ctrl+Enter)">Compile</button>
+              <button id="btnRevertCode" class="btn btn-xs" type="button" title="Revert editor to last loaded file">Revert</button>
+              <button id="btnCopyCode" class="btn btn-xs" type="button" title="Copy code to clipboard">Copy</button>
+              <div class="divider-v-sm"></div>
+              <button id="btnToggleWrap" class="btn btn-xs btn-toggle" type="button" aria-pressed="false" title="Toggle Wrap Line Mode (Vim: Space Space w)">Wrap</button>
+              <button id="btnToggleVim" class="btn btn-xs btn-toggle active" type="button" aria-pressed="true" title="Toggle Neovim Vim Mode (K hover, gd go-to-def, Space+rn rename, Ctrl+K/J swap line)">Vim</button>
+            </div>
+            <span id="codeCompileInfo" class="code-status muted">Ready</span>
+          </div>
+
+          <!-- Highlighted Code Editor Mount (with IntelliSense Popup + Line Numbers + Vim Overlays) -->
+          <div id="codeEditorMount" class="code-editor-mount"></div>
+
+          <!-- Live Cursor Scope, Vim Mode & Hover Signature Bar -->
+          <div class="code-status-footer">
+            <span id="codeVimModeBadge" class="code-vim-badge mode-normal">NORMAL</span>
+            <span id="codeVimPending" class="code-vim-pending hidden"></span>
+            <span id="codeCursorPos" class="code-footer-pos">Ln 1, Col 1</span>
+            <span class="hud-sep">·</span>
+            <span id="codeScopeBadge" class="code-footer-scope">CCEffect</span>
+            <span class="hud-sep">·</span>
+            <span id="codeSignatureHint" class="code-footer-hint" title="Hover / cursor symbol signature">K hover · gd def · Space+rn rename · Ctrl+K/J move line</span>
+          </div>
+        </aside>
+
+        <div id="leftResizer" class="dock-resizer" title="Drag to resize Code Panel"></div>
+
+        <!-- CENTER COLUMN: Upper Live Viewport + Cropped Bottom Project Assets & Log Dock -->
+        <section class="center-column">
+          <div class="viewport-column">
+          <div id="viewportContainer" class="viewport-container bg-checker">
+            <canvas id="glCanvas" class="gl-canvas"></canvas>
+
+            <!-- Split A/B Draggable Curtain Handle -->
+            <div id="splitCurtainOverlay" class="split-curtain-overlay hidden">
+              <div id="splitLine" class="split-line" style="left: 50%;">
+                <div class="split-handle" title="Drag to compare Original Texture vs Shader">⇄</div>
+              </div>
+              <div class="split-tag split-tag-left">ORIGINAL TEXTURE</div>
+              <div class="split-tag split-tag-right">SHADER OUTPUT</div>
+            </div>
+
+            <!-- Disk Conflict Banner -->
+            <div id="diskConflictBanner" class="disk-conflict-banner hidden">
+              <span id="diskConflictMsg">Disk file changed externally while you have unsaved edits.</span>
+              <button id="btnConflictReload" class="btn btn-xs btn-accent-soft" type="button">Reload Disk</button>
+              <button id="btnConflictKeep" class="btn btn-xs" type="button">Keep Edits</button>
+            </div>
+
+            <!-- Error Banner -->
+            <div id="errorBanner" class="error-banner hidden">
+              <div class="error-banner-head">
+                <strong>Shader Compile Error</strong>
+                <button id="btnOpenErrorLog" class="btn btn-xs" type="button">Open Log</button>
+              </div>
+              <pre id="errorBannerText" class="error-banner-pre"></pre>
+            </div>
+
+            <!-- Live Sync Toast -->
+            <div id="liveToast" class="live-sync-toast hidden"></div>
+
+            <!-- Empty State Drop Zone -->
+            <div id="emptyDropZone" class="empty-drop-zone">
+              <div class="drop-card">
+                <div class="drop-icon">◆</div>
+                <h2>Cocos 2.4.x Shader Preview</h2>
+                <p>Pick any live-baked <code>.mtl</code> / <code>.effect</code> tile below, edit live on the left with autocomplete, or drop shader &amp; image files anywhere. Paste images anytime with <code>Ctrl+V</code>.</p>
+                <div class="supported-pills">
+                  <span>.effect IntelliSense</span>
+                  <span>.mtl JSON Theme</span>
+                  <span>Queued Preview Baker</span>
+                  <span>Dynamic Images</span>
+                </div>
+                <div class="drop-actions">
+                  <button id="btnEmptyOpen" class="btn btn-primary" type="button">Open Shader / Image</button>
+                  <button id="btnEmptySample" class="btn btn-secondary" type="button">Load Built-in Sprite</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Top-Left Active Info HUD -->
+            <div id="hudTopLeft" class="hud hud-top-left hidden">
+              <span id="hudFlavorPill" class="flavor-pill">SPRITE</span>
+              <span id="hudTexturePill" class="hud-text" title="Active main texture">tex: Hero Emblem</span>
+              <button id="btnHudSwapImage" class="hud-btn" type="button" title="Browse or swap dynamic texture">Swap Image</button>
+            </div>
+
+            <!-- Bottom-Left Backdrop & Overlay HUD -->
+            <div class="hud hud-bottom-left">
+              <span class="hud-label">BG</span>
+              <button class="swatch swatch-checker active" data-bg="checker" title="Transparency Checkerboard"></button>
+              <button class="swatch" data-bg="dark" style="background:#14161c" title="Dark Studio"></button>
+              <button class="swatch" data-bg="gray" style="background:#3a4052" title="Mid Gray"></button>
+              <button class="swatch" data-bg="black" style="background:#000000" title="Pure Black"></button>
+              <button class="swatch" data-bg="white" style="background:#eef2f7" title="Light"></button>
+              <button class="swatch" data-bg="sky" style="background:#4ea5e8" title="Game Sky Blue"></button>
+              <button class="swatch" data-bg="green" style="background:#00b140" title="Chroma Green"></button>
+              <input id="customBgColor" type="color" value="#1e2230" class="swatch-color-input" title="Custom Background Color" />
+              <div class="divider-v-sm"></div>
+              <button id="btnToggleBounds" class="hud-btn" type="button" title="Toggle Quad Wireframe Bounds (G)">Bounds</button>
+            </div>
+
+            <!-- Bottom-Right Camera & Metrics HUD -->
+            <div class="hud hud-bottom-right">
+              <span id="hudQuadDims" class="hud-text">256×256</span>
+              <span class="hud-sep">·</span>
+              <span id="hudFps" class="hud-text">60 fps</span>
+              <span class="hud-sep">·</span>
+              <span id="hudZoom" class="hud-text">100%</span>
+              <button id="btnZoom100" class="hud-btn" type="button" title="Actual Pixel Size 1:1 (0)">1:1</button>
+              <button id="btnZoomFit" class="hud-btn" type="button" title="Fit Quad to Viewport (F)">Fit</button>
+            </div>
+          </div>
+
+          <!-- Transport / Shader Time Bar -->
+          <div class="transport-bar">
+            <div class="transport-left">
+              <button id="btnPlayPause" class="btn btn-icon btn-sm" type="button" title="Play / Pause Time (Space)">❚❚</button>
+              <button id="btnResetTime" class="btn btn-icon btn-sm" type="button" title="Reset Time to 0.00s (R)">↺</button>
+              <button id="btnStepBack" class="btn btn-icon btn-sm" type="button" title="Step -1 Frame (←)">‹</button>
+              <button id="btnStepFwd" class="btn btn-icon btn-sm" type="button" title="Step +1 Frame (→)">›</button>
+              <label class="time-input-wrap" title="Current shader time in seconds (editable)">
+                <span>t =</span>
+                <input id="timeNumericInput" class="time-num-input" type="number" step="0.05" value="0.00" />
+                <span>s</span>
+              </label>
+            </div>
+
+            <div class="transport-center">
+              <span id="timeBindStatus" class="time-bind-pill" title="Active time drivers">cc_time.x</span>
+            </div>
+
+            <div class="transport-right">
+              <div class="speed-pills" id="speedPills">
+                <button class="speed-btn" data-speed="0.25" type="button">0.25×</button>
+                <button class="speed-btn" data-speed="0.5" type="button">0.5×</button>
+                <button class="speed-btn active" data-speed="1" type="button">1×</button>
+                <button class="speed-btn" data-speed="1.5" type="button">1.5×</button>
+                <button class="speed-btn" data-speed="2" type="button">2×</button>
+              </div>
+            </div>
+          </div>
+          </div>
+
+          <!-- Drag-Resizable Divider for Cropped Bottom Project Assets & Log Dock -->
+          <div id="bottomResizer" class="h-resizer" title="Drag to resize Project Assets &amp; Log Dock"></div>
+
+          <!-- BOTTOM DOCK (Cropped inside Center Column): Large-Icon Project Assets & Log -->
+          <section id="bottomDock" class="bottom-dock">
+            <div class="bottom-dock-header">
+              <div class="bottom-dock-tabs">
+                <button id="bottomTabShaders" class="bottom-tab active" data-btab="shaders" type="button">
+                  Shaders <span id="shaderCountPill" class="mini-count">0</span>
+                </button>
+                <button id="bottomTabImages" class="bottom-tab" data-btab="images" type="button">
+                  Images <span id="imageCountPill" class="mini-count">0</span>
+                </button>
+                <button id="bottomTabLog" class="bottom-tab" data-btab="log" type="button">
+                  Log <span id="logErrorBadge" class="mini-count hidden">0</span>
+                </button>
+              </div>
+
+              <!-- Contextual Toolbar: Shaders -->
+              <div id="bottomToolsShaders" class="bottom-toolbar active">
+                <input id="shaderSearch" class="search-input compact-search" type="text" placeholder="Filter shaders..." />
+                <div class="filter-pills" id="shaderFilterPills">
+                  <button class="pill-btn active" data-filter="all" type="button">All</button>
+                  <button class="pill-btn" data-filter="material" type="button">.mtl</button>
+                  <button class="pill-btn" data-filter="effect" type="button">.effect</button>
+                  <button class="pill-btn" data-filter="spine" type="button">Spine</button>
+                  <button class="pill-btn" data-filter="procedural" type="button">VFX</button>
+                  <button class="pill-btn" data-filter="builtin" type="button">Built-in</button>
+                </div>
+                <div class="divider-v-sm"></div>
+                <div id="bakeQueuePill" class="bake-pill" title="Background priority-queued shader thumbnail baker">
+                  <span id="bakeQueueLabel">Idle</span>
+                  <span class="bake-bar-track"><span id="bakeBarFill" class="bake-bar-fill"></span></span>
+                </div>
+                <button id="btnToggleBakePause" class="btn btn-xs" type="button" title="Pause / Resume background thumbnail baking">Pause Bake</button>
+                <button id="btnRebakeAll" class="btn btn-xs" type="button" title="Re-bake all shader previews">Re-bake</button>
+                <select id="shaderIconSize" class="compact-select" title="Asset card size">
+                  <option value="lg" selected>Large</option>
+                  <option value="md">Medium</option>
+                  <option value="sm">Compact</option>
+                </select>
+                <button id="btnRefreshWorkspace" class="btn btn-xs" type="button" title="Re-scan workspace assets">↻</button>
+              </div>
+
+              <!-- Contextual Toolbar: Images -->
+              <div id="bottomToolsImages" class="bottom-toolbar">
+                <span class="tb-lbl">Slot:</span>
+                <select id="activeSamplerSelect" class="compact-select">
+                  <option value="texture">texture</option>
+                </select>
+                <input id="imageSearch" class="search-input compact-search" type="text" placeholder="Search images..." />
+                <select id="imageFolderFilter" class="compact-select folder-select" title="Filter workspace images by folder">
+                  <option value="">All folders</option>
+                </select>
+                <div id="quickTextBar" class="quick-text-inline hidden">
+                  <span class="tb-lbl">Text:</span>
+                  <input id="quickTextInput" class="search-input compact-search" type="text" value="HERO TOWER" placeholder="Live text..." />
+                </div>
+                <button id="btnUploadImage" class="btn btn-xs btn-accent-soft" type="button" title="Upload image from disk (or Ctrl+V paste)">+ Upload</button>
+              </div>
+
+              <!-- Contextual Toolbar: Log -->
+              <div id="bottomToolsLog" class="bottom-toolbar">
+                <div class="filter-pills" id="logFilterPills">
+                  <button class="pill-btn active" data-logfilter="all" type="button">All</button>
+                  <button class="pill-btn" data-logfilter="error" type="button">Errors</button>
+                  <button class="pill-btn" data-logfilter="info" type="button">Info</button>
+                </div>
+                <button id="btnClearLog" class="btn btn-xs" type="button">Clear Log</button>
+              </div>
+            </div>
+
+            <!-- Bottom Body Panels -->
+            <div class="bottom-dock-body">
+              <!-- Panel 1: Large-Icon Shaders Grid -->
+              <div id="bottomPanelShaders" class="bottom-panel active">
+                <div id="shaderIconGrid" class="shader-icon-grid size-lg">
+                  <div class="empty-hint">Scanning project shaders…</div>
+                </div>
+              </div>
+
+              <!-- Panel 2: Large-Icon Images Grid (Built-in + Workspace) -->
+              <div id="bottomPanelImages" class="bottom-panel">
+                <div class="images-panel-inner">
+                  <div class="sub-group-title">
+                    <span>Built-in Dynamic Textures</span>
+                    <span class="muted">Offline ready · Click to bind to active sampler</span>
+                  </div>
+                  <div id="builtinTextureGrid" class="builtin-tex-strip"></div>
+
+                  <div class="sub-group-title" style="margin-top: 10px;">
+                    <span>Workspace Images</span>
+                    <span id="wsImageFilteredCount" class="muted">0</span>
+                  </div>
+                  <div id="workspaceImageGrid" class="ws-image-grid">
+                    <div class="empty-hint">Start local server to auto-scan project images, or drop/paste (Ctrl+V) any PNG/JPG/WebP.</div>
+                  </div>
+                  <button id="btnLoadMoreImages" class="btn btn-xs hidden" type="button" style="margin-top: 10px;">Load more images…</button>
+                </div>
+              </div>
+
+              <!-- Panel 3: Console & Shader Diagnostics Log -->
+              <div id="bottomPanelLog" class="bottom-panel">
+                <div id="logEntriesList" class="log-entries-list">
+                  <div class="empty-hint">No log entries yet.</div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </section>
+
+        <div id="rightResizer" class="dock-resizer" title="Drag to resize Inspector"></div>
+
+        <!-- RIGHT DOCK: Cocos 2.4 Material Inspector -->
+        <aside id="rightSidebar" class="sidebar">
+          <div class="sidebar-tabs">
+            <button class="sidebar-tab active" data-tab="properties" type="button">Properties</button>
+            <button class="sidebar-tab" data-tab="stage" type="button">Stage</button>
+            <button class="sidebar-tab" data-tab="info" type="button">Info</button>
+          </div>
+
+          <!-- TAB 1: Material Properties & Defines -->
+          <div id="tabProperties" class="tab-panel active">
+            <div id="techPassSection" class="panel-section hidden">
+              <div class="section-header"><span>Technique / Pass</span></div>
+              <div class="two-col-selects">
+                <select id="techniqueSelect" class="compact-select"></select>
+                <select id="passSelect" class="compact-select"></select>
+              </div>
+            </div>
+
+            <div class="panel-section">
+              <div class="section-header">
+                <span>Defines (#if)</span>
+                <span id="definesCountBadge" class="count-badge">0</span>
+              </div>
+              <div id="definesGrid" class="toggle-grid">
+                <div class="empty-hint">No defines</div>
+              </div>
+            </div>
+
+            <div class="panel-section">
+              <div class="section-header">
+                <span>Textures (sampler2D)</span>
+                <span id="samplersCountBadge" class="count-badge">0</span>
+              </div>
+              <div id="samplersContainer" class="samplers-list">
+                <div class="empty-hint">Load a shader to bind textures</div>
+              </div>
+            </div>
+
+            <div class="panel-section">
+              <div class="section-header">
+                <span>Uniform Properties</span>
+                <div class="section-actions">
+                  <span id="uniformsCountBadge" class="count-badge">0</span>
+                  <button id="btnResetUniforms" class="btn btn-xs" type="button" title="Reset all uniforms &amp; defines to loaded defaults">Reset</button>
+                </div>
+              </div>
+              <div id="uniformsContainer" class="uniforms-list">
+                <div class="empty-hint">No properties</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: Stage, Geometry, Vertex Color, Blend, Dynamic Atlas, Text -->
+          <div id="tabStage" class="tab-panel">
+            <div class="panel-section">
+              <div class="section-header"><span>Quad Size &amp; Mesh</span></div>
+              <div class="stage-row">
+                <label>Size Mode</label>
+                <select id="quadSizeMode" class="compact-select">
+                  <option value="auto">Auto (Image / Shader Hint)</option>
+                  <option value="image">Match Main Texture</option>
+                  <option value="custom">Custom W × H</option>
+                </select>
+              </div>
+              <div class="stage-xy-row">
+                <label>W</label>
+                <input id="quadWidthInput" class="num-input" type="number" min="8" max="4096" value="256" />
+                <label>H</label>
+                <input id="quadHeightInput" class="num-input" type="number" min="8" max="4096" value="256" />
+              </div>
+              <div class="preset-chips" id="quadSizePresets">
+                <button class="chip-btn" data-w="128" data-h="128" type="button">128²</button>
+                <button class="chip-btn" data-w="256" data-h="256" type="button">256²</button>
+                <button class="chip-btn" data-w="512" data-h="512" type="button">512²</button>
+                <button class="chip-btn" data-w="104" data-h="118" type="button">104×118</button>
+                <button class="chip-btn" data-w="512" data-h="176" type="button">Label</button>
+                <button class="chip-btn" data-w="360" data-h="640" type="button">9:16</button>
+                <button class="chip-btn" data-w="640" data-h="360" type="button">16:9</button>
+              </div>
+              <div class="stage-row" style="margin-top: 8px;">
+                <label>Subdivisions</label>
+                <select id="meshSubdivSelect" class="compact-select">
+                  <option value="1">1 × 1 (Sprite Quad)</option>
+                  <option value="8">8 × 8 Grid</option>
+                  <option value="16">16 × 16 Grid</option>
+                  <option value="32">32 × 32 Grid</option>
+                  <option value="64">64 × 64 Grid</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="panel-section">
+              <div class="section-header"><span>Vertex Color &amp; Spine Tint</span></div>
+              <div class="stage-row">
+                <label>Node Color (a_color)</label>
+                <div class="inline-color-wrap">
+                  <input id="vertexColorPicker" type="color" value="#ffffff" />
+                  <input id="vertexAlphaSlider" type="range" min="0" max="1" step="0.01" value="1" />
+                  <span id="vertexAlphaVal" class="mono-val">1.00</span>
+                </div>
+              </div>
+              <div class="stage-row">
+                <label>Spine Dark (a_color0)</label>
+                <div class="inline-color-wrap">
+                  <input id="darkColorPicker" type="color" value="#000000" />
+                  <input id="darkAlphaSlider" type="range" min="0" max="1" step="0.01" value="1" />
+                  <span id="darkAlphaVal" class="mono-val">1.00</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-section">
+              <div class="section-header"><span>Pipeline State Overrides</span></div>
+              <div class="stage-row">
+                <label>Blend Mode</label>
+                <select id="blendOverrideSelect" class="compact-select">
+                  <option value="pass">Pass Default (.effect)</option>
+                  <option value="alpha">Standard Alpha (SRC_A, 1-SRC_A)</option>
+                  <option value="premult">Premultiplied (ONE, 1-SRC_A)</option>
+                  <option value="additive">Additive Glow (SRC_A, ONE)</option>
+                  <option value="multiply">Multiply (DST_C, 1-SRC_A)</option>
+                  <option value="none">Opaque (No Blend)</option>
+                </select>
+              </div>
+              <div class="stage-row">
+                <label>Cull Mode</label>
+                <select id="cullOverrideSelect" class="compact-select">
+                  <option value="pass">Pass Default (.effect)</option>
+                  <option value="none">None (Double-Sided)</option>
+                  <option value="back">Back</option>
+                  <option value="front">Front</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="panel-section">
+              <div class="section-header"><span>Dynamic Text Texture</span></div>
+              <div class="stage-row">
+                <label>Text</label>
+                <input id="dynTextString" class="search-input" type="text" value="HERO TOWER" />
+              </div>
+              <div class="stage-xy-row">
+                <label>Size</label>
+                <input id="dynTextSize" class="num-input" type="number" min="16" max="120" value="56" />
+                <label>Stroke</label>
+                <input id="dynTextStrokeW" class="num-input" type="number" min="0" max="24" value="8" />
+              </div>
+              <div class="stage-xy-row" style="margin-top: 6px;">
+                <label>Fill</label>
+                <input id="dynTextFill" type="color" value="#ffffff" />
+                <label>Outline</label>
+                <input id="dynTextStroke" type="color" value="#140c1f" />
+                <button id="btnApplyDynText" class="btn btn-xs btn-accent-soft" type="button">Bind Text</button>
+              </div>
+            </div>
+
+            <div class="panel-section">
+              <div class="section-header"><span>Dynamic Atlas UV Rect</span></div>
+              <label class="checkbox-inline" style="margin-bottom: 6px;">
+                <input id="chkSimAtlasUv" type="checkbox" />
+                <span>Simulate sub-rect &amp; sync u_uvRect</span>
+              </label>
+              <div class="uv-rect-grid">
+                <label>uMin <input id="uvRectU" class="num-input" type="number" step="0.05" min="0" max="0.9" value="0" /></label>
+                <label>vMin <input id="uvRectV" class="num-input" type="number" step="0.05" min="0" max="0.9" value="0" /></label>
+                <label>uSpan <input id="uvRectW" class="num-input" type="number" step="0.05" min="0.05" max="1" value="1" /></label>
+                <label>vSpan <input id="uvRectH" class="num-input" type="number" step="0.05" min="0.05" max="1" value="1" /></label>
+              </div>
+            </div>
+
+            <div class="panel-section">
+              <div class="section-header"><span>Backdrop Reference Underlay</span></div>
+              <div class="stage-row">
+                <label class="checkbox-inline">
+                  <input id="chkBackdropEnabled" type="checkbox" />
+                  <span>Show underlay behind VFX</span>
+                </label>
+                <button id="btnPickBackdrop" class="btn btn-xs" type="button">Choose Image</button>
+              </div>
+              <div class="stage-row">
+                <label>Opacity</label>
+                <input id="backdropOpacitySlider" type="range" min="0.05" max="1" step="0.05" value="0.85" />
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: Shader Info & Shortcuts -->
+          <div id="tabInfo" class="tab-panel">
+            <div class="panel-section">
+              <div class="section-header"><span>Asset Metadata</span></div>
+              <div id="infoMetaGrid" class="meta-grid">
+                <div class="empty-hint">No shader loaded</div>
+              </div>
+            </div>
+            <div class="panel-section">
+              <div class="section-header"><span>Header Comments</span></div>
+              <pre id="infoCommentsPre" class="info-pre muted">—</pre>
+            </div>
+            <div class="panel-section">
+              <div class="section-header"><span>Pipeline State</span></div>
+              <div id="infoPipelineGrid" class="meta-grid"></div>
+            </div>
+            <div class="panel-section">
+              <div class="section-header"><span>Shortcuts</span></div>
+              <div class="shortcut-list">
+                <div><kbd>K</kbd> / <kbd>Space ch</kbd> Show Code Description (Hover)</div>
+                <div><kbd>gd</kbd> Go to Definition / Readonly Lib Tab</div>
+                <div><kbd>gb</kbd> / <kbd>Ctrl+O</kbd> Jump Back in History</div>
+                <div><kbd>Space rn</kbd> Quick Rename Symbol in File</div>
+                <div><kbd>Ctrl+K</kbd> / <kbd>Ctrl+J</kbd> Push Line(s) Up / Down</div>
+                <div><kbd>Space Space w</kbd> Toggle Wrap Line Mode</div>
+                <div><kbd>Tab j</kbd> / <kbd>k</kbd> / <kbd>c</kbd> Prev / Next / Close Buffer Tab</div>
+                <div><kbd>Ctrl+Space</kbd> Trigger Autocomplete</div>
+                <div><kbd>Ctrl+Enter</kbd> Compile Code Now</div>
+                <div><kbd>Ctrl+/</kbd> Toggle Line Comment</div>
+                <div><kbd>Space</kbd> Play / Pause time (outside editor)</div>
+                <div><kbd>R</kbd> Reset time to 0s</div>
+                <div><kbd>1</kbd> / <kbd>2</kbd> Preview / Split A/B</div>
+                <div><kbd>F</kbd> / <kbd>0</kbd> Fit / 1:1 Pixel Zoom</div>
+                <div><kbd>G</kbd> Toggle Quad Bounds</div>
+                <div><kbd>C</kbd> / <kbd>B</kbd> / <kbd>I</kbd> Code / Bottom / Inspector</div>
+                <div><kbd>Ctrl+V</kbd> Paste Clipboard Image</div>
+                <div><kbd>Ctrl+S</kbd> Save / Export Changes</div>
+              </div>
+            </div>
+          </div>
+        </aside>
+    </main>
+  </div>
+
+  <!-- Global Drag & Drop Overlay -->
+  <div id="globalDropOverlay" class="global-drop-overlay hidden">
+    <div class="global-drop-box">
+      <div class="drop-icon">⬇</div>
+      <div class="global-drop-title">Drop .effect, .mtl, or Image (.png/.jpg/.webp)</div>
+      <div class="global-drop-sub">Images bind directly to the active sampler slot for live preview</div>
+    </div>
+  </div>
+
+  <!-- MCP & Live Sync Modal -->
+  <div id="mcpModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Live Sync &amp; Built-in MCP Server</h3>
+        <button id="btnCloseMcpModal" class="btn btn-icon btn-sm" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="mcp-info-row">
+          <label class="checkbox-inline">
+            <input id="chkAutoReload" type="checkbox" checked />
+            <span>Auto hot-reload when disk .effect / .mtl / image changes</span>
+          </label>
+        </div>
+        <div id="mcpEndpointsBox" class="mcp-endpoints"></div>
+        <div class="sub-group-title" style="margin-top: 12px;">
+          <span>MCP Client Config (Antigravity / Cursor / Claude)</span>
+          <button id="btnCopyMcpConfig" class="btn btn-xs btn-accent-soft" type="button">Copy JSON</button>
+        </div>
+        <pre id="mcpConfigSnippet" class="info-pre"></pre>
+      </div>
+      <div class="modal-footer">
+        <button id="btnCloseMcpModalFooter" class="btn btn-secondary" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save / Export Modal -->
+  <div id="saveModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Save / Export Shader Changes</h3>
+        <button id="btnCloseSaveModal" class="btn btn-icon btn-sm" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="saveModalSummary" class="muted" style="margin-top: 0;"></p>
+        <div id="saveTargetsList" class="save-targets-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnDownloadMtl" class="btn btn-secondary" type="button">Download .mtl</button>
+        <button id="btnDownloadEffect" class="btn btn-secondary" type="button">Download .effect</button>
+        <button id="btnSaveToDisk" class="btn btn-primary" type="button">Save to Disk (.bak)</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./cocos24-compiler.js"></script>
+  <script src="./code-intel-24.js"></script>
+  <script src="./vim-engine.js"></script>
+  <script src="./code-editor.js"></script>
+  <script src="./webgl-renderer.js"></script>
+  <script src="./shader-baker.js"></script>
+  <script src="./live-bridge.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
